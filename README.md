@@ -1,64 +1,92 @@
-# Quran Recitation App — Flutter
 
-Converted from the HTML prototype to a full Flutter project.
+# 📖 Quran Recitation Correction System — Riwaya Warsh
 
-## Structure
+> Application mobile **Flutter** qui écoute la récitation de l'utilisateur, la transcrit avec un modèle **Whisper fine-tuné sur la riwaya Warsh**, et indique **mot par mot** les erreurs commises.
+
+**Mini-projet — ESI Sidi-Bel-Abbès — Année universitaire 2025-2026**
+
+Hallalbi Nafissa · Mehda Nesrine · Messaoudi Riham · Khelladi Alaa · Refsi Aya Sirine
+
+---
+
+## 🎯 Pourquoi ce projet ?
+
+La riwaya **Warsh 'an Nafi'** est la plus utilisée en Algérie, au Maroc, en Tunisie, en Libye, en Mauritanie et au Sénégal. Pourtant, elle n'a presque aucune ressource numérique : pas d'application dédiée, pas de dataset, pas de modèle IA. La riwaya Hafs, elle, est très bien équipée.
+
+Notre projet comble ce vide avec un « professeur de Coran » disponible à tout moment.
+
+## 📱 Aperçu de l'application
+
+![Écran d'analyse de la récitation](assets/screenshots/verify_screen.jpg)
+
+*Capture de l'application Flutter terminée — écran d'analyse (Sourate Al-Fātiḥah) : score de précision, mots corrects/incorrects, récitation mot par mot et message de feedback.*
+
+| Écran | Rôle |
+|-------|------|
+| `SurahListScreen` | Choisir une sourate |
+| `RecordScreen` | Enregistrer la récitation (minuteur, animation, waveform) |
+| `VerifyScreen` | Analyse mot par mot + score de précision |
+
+---
+
+## 🧠 Architecture globale
 
 ```
-lib/
-├── main.dart                    # App entry point
-├── theme/
-│   ├── app_colors.dart          # All color constants
-│   └── app_theme.dart           # ThemeData
-├── models/
-│   └── surah.dart               # Surah & RecitedWord models
-├── data/
-│   └── surah_data.dart          # Surah list + mock NLP words
-├── screens/
-│   ├── surah_list_screen.dart   # Screen 1: Browse Surahs
-│   ├── record_screen.dart       # Screen 2: Record recitation
-│   └── verify_screen.dart       # Screen 3: Word-by-word analysis
-└── widgets/
-    ├── surah_card.dart          # Animated Surah list card
-    ├── waveform_widget.dart     # Animated audio waveform bars
-    ├── word_chip.dart           # Correct/wrong word chip
-    └── gradient_button.dart     # Gold gradient CTA button
+┌──────────────────┐   audio WAV + sourate + position   ┌───────────────────────────┐
+│   App Flutter    │ ─────────────────────────────────► │  Backend FastAPI (Colab)  │
+│  (Android / iOS) │                                    │  exposé via ngrok (HTTPS) │
+│                  │ ◄───────────────────────────────── │                           │
+│  RecordScreen    │      JSON : états des mots,        │  Whisper-medium fine-tuné │
+│  VerifyScreen    │      score, position suivante      │  + comparaison mot à mot  │
+└──────────────────┘                                    └───────────────────────────┘
 ```
 
-## Screens
 
-| Screen | HTML equivalent | Key features |
-|--------|----------------|--------------|
-| SurahListScreen | `#screen-list` | Staggered fade-in list, gold header |
-| RecordScreen | `#screen-record` | Timer, pulse animation, waveform, record toggle |
-| VerifyScreen | `#screen-verify` | Score circle, RTL word chips, feedback box |
 
-## Setup
+---
+🔌 Comment l'IA est utilisée dans l'application
+L'utilisateur choisit une sourate.
+Il appuie sur le bouton d'enregistrement et récite à voix haute.
+L'audio est envoyé automatiquement au serveur qui héberge le modèle.
+Le modèle transcrit la récitation et la compare au texte Warsh correct.
+L'application affiche le résultat : chaque mot est marqué correct (vert) ou incorrect (rouge), avec le score de précision.
+▶️ Utilisation
+Lancer le serveur du modèle (notebook Colab) et copier l'URL générée dans la configuration de l'application.
+Installer les dépendances : flutter pub get
+Lancer l'application : flutter run
+Autoriser l'accès au micro, puis choisir une sourate et commencer à réciter.
 
-1. Add fonts to `pubspec.yaml` (uncomment the fonts section).
-2. Download **Amiri** and **Cormorant Garamond** from Google Fonts and place in `fonts/`.
-3. Alternatively, use the `google_fonts` package:
 
-```yaml
-dependencies:
-  google_fonts: ^6.0.0
-```
+## 🤖 Le modèle IA
 
-Then replace font references with:
-```dart
-GoogleFonts.amiri(...)
-GoogleFonts.cormorantGaramond(...)
-```
+| Élément | Valeur |
+|---------|--------|
+| Modèle de base | `openai/whisper-medium` (769M paramètres) |
+| Fine-tuning | Hugging Face Transformers, Google Colab (T4 16 Go, fp16) |
+| Dataset | 879 audios (703 train / 176 val), 3 récitateurs Warsh, 29 sourates |
+| Hyperparamètres | LR 1e-5, batch effectif 32, 600 étapes max |
+| Meilleur checkpoint | **checkpoint-200** |
+| **WER** | **4.79 %** (contre ~30–50 % avant fine-tuning) |
 
-## Real Microphone Integration
+### Pourquoi Whisper Medium ?
+`tiny`, `base` et `small` sont trop faibles en arabe coranique ; `large-v3` fait de l'overfitting sur seulement 879 échantillons.
 
-Replace the mock timer in `RecordScreen` with `record` package:
-```yaml
-dependencies:
-  record: ^5.0.0
-  permission_handler: ^11.0.0
-```
+### Dataset
+- **Audio** : everyayah.com (Abdul Basit, Ibrahim Al-Dosary, Yassin Al-Jazaery).
+- **Texte Warsh** : `islam.js` (npm), vérifié avec l'API Quranpedia (Mushaf ID=4).
+- **Nettoyage** : normalisation arabe (tashkeel, marques Warsh, alef) et réalignement de 87 lignes via `SequenceMatcher` (similarité moyenne 93,9 %).
+- **Leçon apprise** : l'approche « un audio par mot » a échoué (mots fusionnés ou désordonnés). Nous sommes passés à **un audio par ayah**.
 
-## Real NLP Verification
+---
 
-Replace `mockWords` in `surah_data.dart` with an API call to your Quranic speech recognition backend.
+
+
+## 🛠️ Technologies
+
+Flutter · Python · FastAPI · uvicorn · ngrok · Whisper (Hugging Face) · librosa · rapidfuzz · Google Colab · Google Drive · islam.js · Quranpedia API · everyayah.com
+
+---
+
+<img width="500" height="800" alt="image" src="https://github.com/user-attachments/assets/5fe31b08-12fc-4bb4-8b33-bd4641444820" />
+
+
