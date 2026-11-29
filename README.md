@@ -17,7 +17,8 @@ Notre projet comble ce vide avec un « professeur de Coran » disponible à tout
 
 ## 📱 Aperçu de l'application
 
-![Écran d'analyse de la récitation](assets/screenshots/verify_screen.jpg)
+<img width="320" height="700" alt="image" src="https://github.com/user-attachments/assets/4cb25a96-c4c3-4ece-818b-9a01a0990642" />
+
 
 *Capture de l'application Flutter terminée — écran d'analyse (Sourate Al-Fātiḥah) : score de précision, mots corrects/incorrects, récitation mot par mot et message de feedback.*
 
@@ -87,6 +88,6 @@ Flutter · Python · FastAPI · uvicorn · ngrok · Whisper (Hugging Face) · li
 
 ---
 
-<img width="500" height="800" alt="image" src="https://github.com/user-attachments/assets/5fe31b08-12fc-4bb4-8b33-bd4641444820" />
+
 
 
